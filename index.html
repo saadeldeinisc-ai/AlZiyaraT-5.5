@@ -203,6 +203,24 @@
   .stock-line { font-size:11px; font-weight:700; color:#0369a1; margin-top:3px; }
   .qty-bon-labels { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:6px; font-size:10.5px; font-weight:800; color:#334155; text-align:center; }
 
+
+  .pay-btn {
+    border: none; border-radius: 10px; padding: 10px 8px; font-weight: 800; font-size: 13.5px;
+    font-family: inherit; cursor: pointer; background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+    color: #fff; box-shadow: 0 2px 6px rgba(5,150,105,0.25);
+  }
+  .bal-strip {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px;
+    padding: 6px 10px; margin: 6px 0; font-size: 12.5px; font-weight: 800;
+  }
+  .bal-strip.debt { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+  .bal-strip.credit { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+  .receipt-preview-img {
+    width: 100%; max-width: 360px; border-radius: 12px; border: 1px solid #cbd5e1;
+    box-shadow: 0 8px 20px rgba(15,23,42,0.12); display: block; margin: 10px auto;
+  }
+
 </style>
 </head>
 <body>
@@ -331,6 +349,51 @@
   </div>
 </div>
 
+
+<div class="modal-bg" id="payModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.62);z-index:500;align-items:center;justify-content:center;padding:14px;">
+  <div style="background:#fff;width:100%;max-width:440px;max-height:92vh;overflow-y:auto;border-radius:16px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
+      <b style="font-size:16px;color:#0f172a;">💵 تسجيل دفعة (سند قبض)</b>
+      <button type="button" onclick="closePaymentModal()" style="border:none;background:#e2e8f0;color:#0f172a;padding:5px 10px;border-radius:8px;font-weight:800;cursor:pointer;">إغلاق</button>
+    </div>
+
+    <div id="payFormSection">
+      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px;">
+        <div><b>الصيدلية:</b> <span id="pmPharmName"></span></div>
+        <div style="margin-top:4px;"><b>الرصيد السابق:</b> <span id="pmPrevBal" style="font-weight:900;color:#dc2626;">0</span></div>
+      </div>
+
+      <label style="font-size:12.5px;font-weight:800;color:#334155;display:block;margin-bottom:4px;">المبلغ المدفوع:</label>
+      <input type="number" id="pmAmount" inputmode="decimal" min="1" class="input" placeholder="أدخل المبلغ..." oninput="updatePayPreviewCalc()" style="width:100%;font-size:16px;font-weight:900;text-align:center;margin-bottom:10px;">
+
+      <label style="font-size:12.5px;font-weight:800;color:#334155;display:block;margin-bottom:4px;">ملاحظة (اختياري):</label>
+      <input type="text" id="pmNotes" class="input" placeholder="مثال: دفعة نقدية على الحساب..." style="width:100%;margin-bottom:10px;">
+
+      <div style="background:#ecfdf5;border:1.5px solid #059669;border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13.5px;font-weight:900;color:#065f46;">
+        <span>الرصيد المتبقي بعد الدفعة:</span>
+        <span id="pmNewBal">0</span>
+      </div>
+
+      <div style="font-size:11.5px;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:7px 10px;margin-bottom:12px;">
+        ⚠️ تنبيه: بعد تثبيت الدفعة لا يمكن تعديلها أو حذفها من الموبايل، وتتم مزامنتها تلقائياً قبل أي فاتورة جديدة.
+      </div>
+
+      <button type="button" id="btnConfirmPay" onclick="confirmSavePayment()" style="width:100%;border:none;border-radius:10px;padding:12px;background:#059669;color:#fff;font-size:14.5px;font-weight:900;font-family:inherit;cursor:pointer;">
+        💾 تثبيت الدفعة وإصدار صورة سند القبض
+      </button>
+    </div>
+
+    <div id="payReceiptSection" style="display:none;text-align:center;">
+      <div style="font-size:13px;font-weight:800;color:#059669;margin-bottom:6px;">✅ تم تثبيت الدفعة وإصدار صورة سند القبض</div>
+      <img id="receiptImgPreview" class="receipt-preview-img" alt="سند قبض">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+        <button type="button" onclick="downloadReceiptImage()" style="border:none;border-radius:10px;padding:10px;background:#0284c7;color:#fff;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;">📥 حفظ الصورة</button>
+        <button type="button" onclick="shareReceiptImage()" style="border:none;border-radius:10px;padding:10px;background:#16a34a;color:#fff;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;">📤 مشاركة واتساب</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -342,7 +405,7 @@ let state = {
   repName: "", password: "", activationCode: "",
   settings: { warehouse_name: "", active_month: "2026-12", daily_message: "", warehouses: [] },
   repConfig: { lock_mode: "lock", allow_add: false, require_gps: true },
-  schedules: {}, pharmacies: [], products: [], pendingMap: {}, pendingOrders: [], serverTime: "", clockTampered: false, nextOrderId: 1
+  schedules: {}, pharmacies: [], products: [], pendingMap: {}, pendingOrders: [], pendingPayments: [], serverTime: "", clockTampered: false, nextOrderId: 1, nextPaymentId: 1
 };
 
 function getDeviceId() {
@@ -419,11 +482,11 @@ async function syncWithServer(isLogin) {
   try {
   const btnB = document.getElementById("btnBottomSync");
   if (btnB) { btnB.disabled = true; btnB.textContent = "جاري المزامنة..."; }
-  const updates = Object.values(state.pendingMap || {}), newOrders = state.pendingOrders || [];
+  const updates = Object.values(state.pendingMap || {}), newOrders = state.pendingOrders || [], newPayments = state.pendingPayments || [];
   try {
     const res = await fetch(API_URL, {
       method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "rep_sync", rep_name: state.repName, password: state.password, activation_code: state.activationCode, device_id: getDeviceId(), updates, new_orders: newOrders })
+      body: JSON.stringify({ action: "rep_sync", rep_name: state.repName, password: state.password, activation_code: state.activationCode, device_id: getDeviceId(), updates, new_payments: newPayments, new_orders: newOrders })
     });
     const data = await res.json();
     if (!data.ok) {
@@ -440,9 +503,11 @@ async function syncWithServer(isLogin) {
     state.products = data.products || [];
     state.serverTime = data.server_time || "";
     if (data.next_order_id) state.nextOrderId = Number(data.next_order_id);
+    if (data.next_payment_id) state.nextPaymentId = Number(data.next_payment_id);
     window._lastAssignedOrderIds = Array.isArray(data.assigned_order_ids) ? data.assigned_order_ids : [];
+    window._lastAssignedPaymentIds = Array.isArray(data.assigned_payment_ids) ? data.assigned_payment_ids : [];
     state.clockTampered = checkClockTampering(state.serverTime);
-    state.pendingMap = {}; state.pendingOrders = [];
+    state.pendingMap = {}; state.pendingOrders = []; state.pendingPayments = [];
     saveLocalCache(); applyUiFromState();
     showToast((updates.length + newOrders.length) > 0 ? "تمت مزامنة الزيارات والطلبيات والحصص بنجاح" : "تم التحديث من الإدارة بنجاح");
     if (btnB) { btnB.disabled = false; btnB.textContent = "☁️ حفظ ومزامنة الزيارات والطلبيات"; }
@@ -459,11 +524,11 @@ async function syncWithServer(isLogin) {
 }
 
 function logoutRep(force) {
-  if (!force && (Object.keys(state.pendingMap || {}).length > 0 || (state.pendingOrders || []).length > 0)) {
+  if (!force && (Object.keys(state.pendingMap || {}).length > 0 || (state.pendingOrders || []).length > 0 || (state.pendingPayments || []).length > 0)) {
     if (!confirm("يوجد تعديلات أو طلبيات لم تتم مزامنتها بعد! هل تريد الخروج رغم ذلك؟")) return;
   }
   localStorage.removeItem("ISC_CLOUD_STATE_V5");
-  state.repName = ""; state.password = ""; state.pharmacies = []; state.pendingMap = {}; state.pendingOrders = [];
+  state.repName = ""; state.password = ""; state.pharmacies = []; state.pendingMap = {}; state.pendingOrders = []; state.pendingPayments = [];
   document.getElementById("appWrapper").classList.remove("visible"); document.getElementById("loginScreen").classList.remove("hidden"); document.getElementById("inpRepPass").value = "";
 }
 
@@ -495,7 +560,7 @@ function updateKpis() {
   let tot = state.pharmacies.length, act = 0, visCount = 0;
   state.pharmacies.forEach(p => { if (p.is_active) act++; if (p.visited) visCount++; });
   const pct = tot > 0 ? ((act / tot) * 100).toFixed(1) : "0.0";
-  const pend = Object.keys(state.pendingMap || {}).length + (state.pendingOrders || []).length;
+  const pend = Object.keys(state.pendingMap || {}).length + (state.pendingOrders || []).length + (state.pendingPayments || []).length;
   document.getElementById("kTotal").textContent = fmtInt(tot); document.getElementById("kVisited").textContent = fmtInt(visCount);
   document.getElementById("kActive").textContent = fmtInt(act) + " (" + pct + "%)"; document.getElementById("kPending").textContent = fmtInt(pend);
 }
@@ -531,9 +596,13 @@ function renderList() {
       ${p.address ? `<div class="p-addr">${escHtml(p.address)}</div>` : ''}
       ${(p.gps_lat && p.gps_lng) ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;"><a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.gps_lat + ',' + p.gps_lng)}" target="_blank" style="background:#e0f2fe;color:#0369a1;padding:3px 9px;border-radius:99px;text-decoration:none;font-weight:800;">🗺️ توجيه للصيدلية</a>${(p._distance !== undefined && p._distance < 9999999) ? `<span style="color:#0d9488;font-weight:800;">📍 ${p._distance >= 1000 ? (p._distance / 1000).toFixed(1) + ' كم' : p._distance + ' م'}</span>` : ''}</div>` : ''}
       ${p.group_name ? `<div class="grp-tag">🔗 مجموعة: ${escHtml(p.group_name)}</div>` : ''}
-      ${(p.balance !== undefined && p.balance !== null && Number(p.balance) !== 0) ? `<div style="display:inline-block;background:${Number(p.balance) > 0 ? '#fef2f2' : '#ecfdf5'};color:${Number(p.balance) > 0 ? '#dc2626' : '#059669'};border:1px solid ${Number(p.balance) > 0 ? '#fecaca' : '#a7f3d0'};padding:3px 9px;border-radius:8px;font-size:12px;font-weight:800;margin-bottom:6px;">💰 الرصيد (الأمين): ${fmtInt(Math.abs(Number(p.balance)))} ${Number(p.balance) > 0 ? '(عليه)' : '(له)'}</div>` : ''}
-      <div class="visit-order-row" style="grid-template-columns:1fr;">
-        <button class="visit-btn ${p.visited ? 'visited' : ''}" style="font-size:14.5px;padding:11px;" onclick="openOrderModal(${idx})">${p.visited ? `✔ تمت الزيارة (${escHtml(p.visit_timestamp || '')}) — فتح لطلبية أو تعديل` : `📍 تسجيل زيارة / إنشاء طلبية`}</button>
+      <div class="bal-strip ${Number(p.balance || 0) > 0 ? 'debt' : (Number(p.balance || 0) < 0 ? 'credit' : '')}">
+        <span>💰 الرصيد الحالي:</span>
+        <span>${Number(p.balance || 0) === 0 ? '0 (خالص)' : (fmtInt(Math.abs(Number(p.balance))) + (Number(p.balance) > 0 ? ' (عليه)' : ' (له)'))}</span>
+      </div>
+      <div class="visit-order-row" style="grid-template-columns:1.25fr 1fr;gap:8px;">
+        <button class="visit-btn ${p.visited ? 'visited' : ''}" style="font-size:13.5px;padding:10px 6px;" onclick="openOrderModal(${idx})">${p.visited ? '✔ زيارة / طلبية' : '📍 زيارة / طلبية'}</button>
+        <button type="button" class="pay-btn" onclick="openPaymentModal(${idx})">💵 تسجيل دفعة</button>
       </div>
       <div class="status-readonly ${p.is_active ? 'act' : 'inact'}">${p.is_active ? '✔ مفعل تلقائياً (بطلبية)' : '○ غير مفعل (يتفعّل تلقائياً عند إنشاء طلبية)'}</div>
       <div class="tier-row"><button class="tier-btn ${p.tier === 'A+' ? 'sel' : ''}" onclick="modifyPharm(${idx}, {tier: 'A+'}, false)">A+</button><button class="tier-btn ${p.tier === 'A' ? 'sel' : ''}" onclick="modifyPharm(${idx}, {tier: 'A'}, false)">A</button><button class="tier-btn ${p.tier === 'B' ? 'sel' : ''}" onclick="modifyPharm(${idx}, {tier: 'B'}, false)">B</button><button class="tier-btn ${p.tier === 'C' ? 'sel-c' : ''}" onclick="modifyPharm(${idx}, {tier: 'C'}, false)">C</button></div>
@@ -816,6 +885,10 @@ async function submitOrder(sendWhatsApp) {
       }
     });
   }
+  const prevBal = Number(p.balance || 0);
+  const newBal = prevBal + grandTotal;
+  p.balance = newBal;
+
   modifyPharm(currentOrderPharmIdx, { is_active: true, visited: true, visit_timestamp: ts, notes: notes || p.notes }, true);
   closeOrderModalForce();
 
@@ -823,9 +896,19 @@ async function submitOrder(sendWhatsApp) {
   state.nextOrderId = finalOrderNum + 1;
   saveLocalCache();
 
+  // إلزامية المزامنة الفورية بعد إنشاء الفاتورة لضبط الرصيد السابق والحالي بدقة
+  if (navigator.onLine) {
+    showToast("⏳ جاري مزامنة الفاتورة والرصيد مع السيرفر...");
+    window._lastAssignedOrderIds = [];
+    const synced = await syncWithServer(false);
+    if (synced && window._lastAssignedOrderIds && window._lastAssignedOrderIds.length > 0) {
+      finalOrderNum = window._lastAssignedOrderIds[window._lastAssignedOrderIds.length - 1];
+    }
+  } else {
+    alert("⚠️ لا يوجد اتصال بالإنترنت حالياً! تم حفظ الفاتورة محلياً ويجب الضغط على (مزامنة) فور توفر الإنترنت لتحديث الرصيد.");
+  }
+
   if (sendWhatsApp) {
-    // حفظ محلي وإرسال واتساب فقط بدون مزامنة سحابية تلقائية
-    showToast("تم حفظ الطلبية محلياً وجاري فتح واتساب...");
     const E_BOX = "\u{1F4E6}";
     const E_HOSP = "\u{1F3E5}";
     const E_PIN = "\u{1F4CD}";
@@ -840,7 +923,9 @@ async function submitOrder(sendWhatsApp) {
       `${E_USER} *المندوب:* ${state.repName}\n` +
       `${E_CLK} *التوقيت:* ${ts}\n` +
       `${E_LIST} *الأصناف المطلوبة:*\n${itemsText}\n` +
-      `${E_MONEY} *قيمة الفاتورة:* *${fmtInt(grandTotal)}*` +
+      `${E_MONEY} *الرصيد السابق:* ${fmtInt(prevBal)}\n` +
+      `${E_MONEY} *قيمة الفاتورة الحالية:* *${fmtInt(grandTotal)}*\n` +
+      `${E_MONEY} *الرصيد الإجمالي الحالي:* *${fmtInt(newBal)}*` +
       (notes ? `\n${E_NOTE} *ملاحظات:* ${notes}` : "");
     (function openNativeWhatsApp(text) {
       const a = document.createElement("a");
@@ -850,18 +935,10 @@ async function submitOrder(sendWhatsApp) {
       a.click();
       document.body.removeChild(a);
     })(msg);
-    return;
-  }
-
-  if (navigator.onLine) {
-    window._lastAssignedOrderIds = [];
-    await syncWithServer(false);
-  } else {
-    showToast("تم حفظ الطلبية وتفعيل الصيدلية محلياً");
   }
 }
 
-window.addEventListener("online", () => { updateConnIndicator(); if (state.repName && (Object.keys(state.pendingMap).length > 0 || state.pendingOrders.length > 0)) syncWithServer(false); });
+window.addEventListener("online", () => { updateConnIndicator(); if (state.repName && (Object.keys(state.pendingMap).length > 0 || state.pendingOrders.length > 0 || (state.pendingPayments || []).length > 0)) syncWithServer(false); });
 window.addEventListener("offline", updateConnIndicator);
 
 document.getElementById("devIdTag").textContent = "Device ID: " + getDeviceId();
@@ -937,6 +1014,220 @@ async function openDailyRouteOnMaps() {
   let mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=driving`;
   if (waypoints) mapsUrl += `&waypoints=${encodeURIComponent(waypoints)}`;
   window.open(mapsUrl, '_blank');
+}
+
+
+let currentPayPharmIdx = -1;
+let lastReceiptDataUrl = "";
+let lastReceiptFilename = "سند_قبض.png";
+
+function openPaymentModal(idx) {
+  currentPayPharmIdx = idx;
+  const p = state.pharmacies[idx];
+  if (!p) return;
+  document.getElementById("pmPharmName").textContent = `${p.pharmacy_name} (${p.region_name || ''})`;
+  const prevBal = Number(p.balance || 0);
+  document.getElementById("pmPrevBal").textContent = fmtInt(prevBal);
+  document.getElementById("pmAmount").value = "";
+  document.getElementById("pmNotes").value = "";
+  document.getElementById("pmNewBal").textContent = fmtInt(prevBal);
+  document.getElementById("payFormSection").style.display = "block";
+  document.getElementById("payReceiptSection").style.display = "none";
+  document.getElementById("payModal").style.display = "flex";
+}
+
+function closePaymentModal() {
+  document.getElementById("payModal").style.display = "none";
+}
+
+function updatePayPreviewCalc() {
+  const p = state.pharmacies[currentPayPharmIdx];
+  if (!p) return;
+  const prevBal = Number(p.balance || 0);
+  const amt = Math.max(0, Number(document.getElementById("pmAmount").value || 0));
+  document.getElementById("pmNewBal").textContent = fmtInt(prevBal - amt);
+}
+
+function generateReceiptCanvasImage(info) {
+  const cv = document.createElement("canvas");
+  cv.width = 720;
+  cv.height = 860;
+  const ctx = cv.getContext("2d");
+
+  // White card background
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+
+  // Outer border
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(18, 18, cv.width - 36, cv.height - 36);
+
+  // Header band
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(18, 18, cv.width - 36, 130);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 34px Tahoma, Arial, sans-serif";
+  ctx.fillText(info.warehouseName || "مستودع نوفاميد للأدوية", cv.width / 2, 74);
+
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "bold 24px Tahoma, Arial, sans-serif";
+  ctx.fillText(`سند قبض رقم #${info.receiptId}`, cv.width / 2, 122);
+
+  // Details box
+  ctx.textAlign = "right";
+  const rightX = cv.width - 54;
+  let y = 205;
+
+  function drawLine(label, value, valColor = "#0f172a", isBold = false) {
+    ctx.fillStyle = "#64748b";
+    ctx.font = "bold 22px Tahoma, Arial, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(label, rightX, y);
+
+    ctx.fillStyle = valColor;
+    ctx.font = (isBold ? "bold 26px" : "bold 23px") + " Tahoma, Arial, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(String(value), 54, y);
+
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(50, y + 18);
+    ctx.lineTo(cv.width - 50, y + 18);
+    ctx.stroke();
+    y += 64;
+  }
+
+  drawLine("التاريخ والوقت:", info.dateStr);
+  drawLine("اسم الصيدلية:", info.pharmacyName, "#0f172a", true);
+  drawLine("المنطقة:", info.regionName || "—");
+  drawLine("اسم المندوب:", info.repName);
+
+  // Highlighted financial section
+  y += 10;
+  drawLine("الرصيد السابق:", fmtInt(info.prevBalance), "#dc2626", true);
+
+  // Paid amount green box
+  ctx.fillStyle = "#ecfdf5";
+  ctx.fillRect(46, y - 38, cv.width - 92, 64);
+  ctx.strokeStyle = "#059669";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(46, y - 38, cv.width - 92, 64);
+  ctx.fillStyle = "#065f46";
+  ctx.font = "bold 25px Tahoma, Arial, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText("المبلغ المدفوع:", rightX - 10, y + 4);
+  ctx.textAlign = "left";
+  ctx.font = "bold 30px Tahoma, Arial, sans-serif";
+  ctx.fillText(fmtInt(info.amount), 64, y + 4);
+  y += 76;
+
+  drawLine("الرصيد الحالي المتبقي:", fmtInt(info.newBalance), "#0369a1", true);
+
+  if (info.notes) {
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#334155";
+    ctx.font = "20px Tahoma, Arial, sans-serif";
+    ctx.fillText("ملاحظات: " + info.notes, rightX, y);
+    y += 40;
+  }
+
+  // Footer
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "18px Tahoma, Arial, sans-serif";
+  ctx.fillText("سند قبض إلكتروني معتمد — لا يمكن تعديله من الموبايل", cv.width / 2, cv.height - 72);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "15px Tahoma, Arial, sans-serif";
+  ctx.fillText("شركة ISC للحلول البرمجية", cv.width / 2, cv.height - 38);
+
+  return cv.toDataURL("image/png");
+}
+
+async function confirmSavePayment() {
+  const p = state.pharmacies[currentPayPharmIdx];
+  if (!p) return;
+  const amt = Number(document.getElementById("pmAmount").value || 0);
+  const notes = (document.getElementById("pmNotes").value || "").trim();
+  if (amt <= 0) { alert("يرجى إدخال مبلغ صحيح أكبر من الصفر"); return; }
+  if (!confirm(`تأكيد تثبيت دفعة بمبلغ [${fmtInt(amt)}] من صيدلية [${p.pharmacy_name}]؟
+(لا يمكن تعديلها أو حذفها بعد التثبيت)`)) return;
+
+  const btn = document.getElementById("btnConfirmPay");
+  btn.disabled = true;
+  btn.textContent = "⏳ جاري التثبيت والمزامنة...";
+
+  const prevBal = Number(p.balance || 0);
+  const newBal = prevBal - amt;
+  const nowStr = localIsoNow();
+
+  if (!Array.isArray(state.pendingPayments)) state.pendingPayments = [];
+  state.pendingPayments.push({
+    created_at: nowStr,
+    pharmacy_name: p.pharmacy_name,
+    region_name: p.region_name || "",
+    amount: amt,
+    notes: notes
+  });
+
+  // خصم فوري من الرصيد المحلي وتحديث الواجهة
+  p.balance = newBal;
+  saveLocalCache();
+  renderList();
+
+  // مزامنة فورية قبل أي فاتورة جديدة
+  const synced = await syncWithServer(false);
+  const assignedId = (synced && window._lastAssignedPaymentIds && window._lastAssignedPaymentIds.length > 0)
+    ? window._lastAssignedPaymentIds[window._lastAssignedPaymentIds.length - 1]
+    : (state.nextPaymentId || 1);
+
+  lastReceiptDataUrl = generateReceiptCanvasImage({
+    warehouseName: state.settings.warehouse_name || "مستودع نوفاميد للأدوية",
+    receiptId: assignedId,
+    dateStr: nowStr,
+    pharmacyName: p.pharmacy_name,
+    regionName: p.region_name || "",
+    repName: state.repName,
+    prevBalance: prevBal,
+    amount: amt,
+    newBalance: newBal,
+    notes: notes
+  });
+  lastReceiptFilename = `سند_قبض_${assignedId}_${p.pharmacy_name}.png`;
+
+  document.getElementById("receiptImgPreview").src = lastReceiptDataUrl;
+  document.getElementById("payFormSection").style.display = "none";
+  document.getElementById("payReceiptSection").style.display = "block";
+  btn.disabled = false;
+  btn.textContent = "💾 تثبيت الدفعة وإصدار صورة سند القبض";
+}
+
+function downloadReceiptImage() {
+  if (!lastReceiptDataUrl) return;
+  const a = document.createElement("a");
+  a.href = lastReceiptDataUrl;
+  a.download = lastReceiptFilename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+async function shareReceiptImage() {
+  if (!lastReceiptDataUrl) return;
+  try {
+    const res = await fetch(lastReceiptDataUrl);
+    const blob = await res.blob();
+    const file = new File([blob], lastReceiptFilename, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "سند قبض", text: "صورة سند القبض الإلكتروني" });
+      return;
+    }
+  } catch (e) {}
+  downloadReceiptImage();
+  showToast("تم حفظ صورة السند — يمكنك إرسالها مباشرة عبر واتساب");
 }
 
 </script>
