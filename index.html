@@ -221,6 +221,16 @@
     box-shadow: 0 8px 20px rgba(15,23,42,0.12); display: block; margin: 10px auto;
   }
 
+
+  .stmt-pill-btn {
+    border: none; border-radius: 7px; padding: 4px 9px; font-size: 11.5px; font-weight: 800;
+    font-family: inherit; cursor: pointer; background: #1e293b; color: #fff; white-space: nowrap;
+  }
+  .stmt-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 8px; }
+  .stmt-table th { background: #0f172a; color: #fff; padding: 6px 4px; text-align: center; font-weight: 800; position: sticky; top: 0; }
+  .stmt-table td { border-bottom: 1px solid #e2e8f0; padding: 6px 4px; text-align: center; vertical-align: middle; }
+  .stmt-table td.note-col { text-align: right; font-weight: 700; color: #0f172a; }
+
 </style>
 </head>
 <body>
@@ -390,6 +400,47 @@
         <button type="button" onclick="downloadReceiptImage()" style="border:none;border-radius:10px;padding:10px;background:#0284c7;color:#fff;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;">📥 حفظ الصورة</button>
         <button type="button" onclick="shareReceiptImage()" style="border:none;border-radius:10px;padding:10px;background:#16a34a;color:#fff;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;">📤 مشاركة واتساب</button>
       </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="stmtModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:510;align-items:center;justify-content:center;padding:12px;">
+  <div style="background:#fff;width:100%;max-width:480px;max-height:92vh;display:flex;flex-direction:column;border-radius:16px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.32);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:10px;">
+      <b style="font-size:15.5px;color:#0f172a;">📑 كشف حساب الصيدلية (آخر 20 حركة)</b>
+      <button type="button" onclick="closeStatementModal()" style="border:none;background:#e2e8f0;color:#0f172a;padding:5px 10px;border-radius:8px;font-weight:800;cursor:pointer;">إغلاق</button>
+    </div>
+
+    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:12.5px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;">
+        <span><b>الصيدلية:</b> <span id="smPharmName"></span></span>
+        <span style="color:#64748b;" id="smRegionName"></span>
+      </div>
+      <div style="margin-top:5px;display:flex;justify-content:space-between;align-items:center;">
+        <b>الرصيد الحالي (الأمين):</b>
+        <span id="smCurrBal" style="font-size:14.5px;font-weight:900;">0</span>
+      </div>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;border:1px solid #cbd5e1;border-radius:10px;max-height:48vh;">
+      <table class="stmt-table">
+        <thead>
+          <tr>
+            <th style="width:20%;">التاريخ</th>
+            <th style="width:32%;">البيان</th>
+            <th style="width:15%;">مدين</th>
+            <th style="width:15%;">دائن</th>
+            <th style="width:18%;">الرصيد</th>
+          </tr>
+        </thead>
+        <tbody id="smTbody"></tbody>
+      </table>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+      <button type="button" onclick="shareStatementImage(false)" style="border:none;border-radius:10px;padding:10px;background:#0284c7;color:#fff;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;">📥 حفظ صورة الكشف</button>
+      <button type="button" onclick="shareStatementImage(true)" style="border:none;border-radius:10px;padding:10px;background:#16a34a;color:#fff;font-weight:800;font-size:13px;font-family:inherit;cursor:pointer;">📤 مشاركة واتساب</button>
     </div>
   </div>
 </div>
@@ -597,8 +648,11 @@ function renderList() {
       ${(p.gps_lat && p.gps_lng) ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;"><a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.gps_lat + ',' + p.gps_lng)}" target="_blank" style="background:#e0f2fe;color:#0369a1;padding:3px 9px;border-radius:99px;text-decoration:none;font-weight:800;">🗺️ توجيه للصيدلية</a>${(p._distance !== undefined && p._distance < 9999999) ? `<span style="color:#0d9488;font-weight:800;">📍 ${p._distance >= 1000 ? (p._distance / 1000).toFixed(1) + ' كم' : p._distance + ' م'}</span>` : ''}</div>` : ''}
       ${p.group_name ? `<div class="grp-tag">🔗 مجموعة: ${escHtml(p.group_name)}</div>` : ''}
       <div class="bal-strip ${Number(p.balance || 0) > 0 ? 'debt' : (Number(p.balance || 0) < 0 ? 'credit' : '')}">
-        <span>💰 الرصيد الحالي:</span>
-        <span>${Number(p.balance || 0) === 0 ? '0 (خالص)' : (fmtInt(Math.abs(Number(p.balance))) + (Number(p.balance) > 0 ? ' (عليه)' : ' (له)'))}</span>
+        <div>
+          <span>💰 الرصيد: </span>
+          <span>${Number(p.balance || 0) === 0 ? '0 (خالص)' : (fmtInt(Math.abs(Number(p.balance))) + (Number(p.balance) > 0 ? ' (عليه)' : ' (له)'))}</span>
+        </div>
+        <button type="button" class="stmt-pill-btn" onclick="openStatementModal(${idx})">📑 كشف الحساب</button>
       </div>
       <div class="visit-order-row" style="grid-template-columns:1.25fr 1fr;gap:8px;">
         <button class="visit-btn ${p.visited ? 'visited' : ''}" style="font-size:13.5px;padding:10px 6px;" onclick="openOrderModal(${idx})">${p.visited ? '✔ زيارة / طلبية' : '📍 زيارة / طلبية'}</button>
@@ -888,6 +942,11 @@ async function submitOrder(sendWhatsApp) {
   const prevBal = Number(p.balance || 0);
   const newBal = prevBal + grandTotal;
   p.balance = newBal;
+  if (grandTotal > 0) {
+    if (!Array.isArray(p.statement)) p.statement = [];
+    p.statement.push({ d: ts.slice(0, 10), n: 'طلبية جديدة', db: grandTotal, cr: 0, b: newBal });
+    if (p.statement.length > 20) p.statement = p.statement.slice(-20);
+  }
 
   modifyPharm(currentOrderPharmIdx, { is_active: true, visited: true, visit_timestamp: ts, notes: notes || p.notes }, true);
   closeOrderModalForce();
@@ -1173,8 +1232,11 @@ async function confirmSavePayment() {
     notes: notes
   });
 
-  // خصم فوري من الرصيد المحلي وتحديث الواجهة
+  // خصم فوري من الرصيد المحلي وإضافة الحركة لكشف الحساب المحلي
   p.balance = newBal;
+  if (!Array.isArray(p.statement)) p.statement = [];
+  p.statement.push({ d: nowStr.slice(0, 10), n: notes ? ('سند قبض - ' + notes) : 'سند قبض', db: 0, cr: amt, b: newBal });
+  if (p.statement.length > 20) p.statement = p.statement.slice(-20);
   saveLocalCache();
   renderList();
 
@@ -1228,6 +1290,174 @@ async function shareReceiptImage() {
   } catch (e) {}
   downloadReceiptImage();
   showToast("تم حفظ صورة السند — يمكنك إرسالها مباشرة عبر واتساب");
+}
+
+
+let currentStmtPharmIdx = -1;
+
+function openStatementModal(idx) {
+  currentStmtPharmIdx = idx;
+  const p = state.pharmacies[idx];
+  if (!p) return;
+  document.getElementById("smPharmName").textContent = p.pharmacy_name || "";
+  document.getElementById("smRegionName").textContent = p.region_name || "";
+  const bal = Number(p.balance || 0);
+  const balEl = document.getElementById("smCurrBal");
+  balEl.textContent = bal === 0 ? "0 (خالص)" : (fmtInt(Math.abs(bal)) + (bal > 0 ? " (عليه)" : " (له)"));
+  balEl.style.color = bal > 0 ? "#dc2626" : (bal < 0 ? "#059669" : "#0f172a");
+
+  const rows = Array.isArray(p.statement) ? p.statement : [];
+  const tb = document.getElementById("smTbody");
+  if (rows.length === 0) {
+    tb.innerHTML = `<tr><td colspan="5" style="padding:18px;color:#64748b;font-weight:700;">لا توجد حركات مسحوبة من الأمين 9 بعد.<br>قم بمزامنة الأمين 9 من الكمبيوتر ثم اضغط مزامنة هنا.</td></tr>`;
+  } else {
+    tb.innerHTML = rows.map(r => {
+      const dbv = Number(r.db || 0), crv = Number(r.cr || 0), bv = Number(r.b || 0);
+      return `<tr style="${crv > 0 ? 'background:#ecfdf5;' : ''}">
+        <td style="direction:ltr;font-size:10.5px;color:#475569;">${escHtml(r.d || '')}</td>
+        <td class="note-col">${escHtml(r.n || '—')}</td>
+        <td style="color:#dc2626;font-weight:800;">${dbv > 0 ? fmtInt(dbv) : '—'}</td>
+        <td style="color:#059669;font-weight:800;">${crv > 0 ? fmtInt(crv) : '—'}</td>
+        <td style="font-weight:900;color:#0f172a;">${fmtInt(bv)}</td>
+      </tr>`;
+    }).join("");
+  }
+  document.getElementById("stmtModal").style.display = "flex";
+}
+
+function closeStatementModal() {
+  document.getElementById("stmtModal").style.display = "none";
+}
+
+function generateStatementCanvasImage(p) {
+  const rows = Array.isArray(p.statement) ? p.statement.slice(-20) : [];
+  const rowH = 42;
+  const cv = document.createElement("canvas");
+  cv.width = 760;
+  cv.height = Math.max(420, 290 + rows.length * rowH + 110);
+  const ctx = cv.getContext("2d");
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(14, 14, cv.width - 28, cv.height - 28);
+
+  // Header
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(14, 14, cv.width - 28, 110);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 30px Tahoma, Arial, sans-serif";
+  ctx.fillText(state.settings.warehouse_name || "مستودع نوفاميد للأدوية", cv.width / 2, 62);
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "bold 20px Tahoma, Arial, sans-serif";
+  ctx.fillText("كشف حساب صيدلية (آخر 20 حركة)", cv.width / 2, 102);
+
+  // Meta bar
+  const bal = Number(p.balance || 0);
+  const balTxt = bal === 0 ? "0 (خالص)" : (fmtInt(Math.abs(bal)) + (bal > 0 ? " (عليه)" : " (له)"));
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(28, 138, cv.width - 56, 74);
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(28, 138, cv.width - 56, 74);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 20px Tahoma, Arial, sans-serif";
+  ctx.fillText("الصيدلية: " + (p.pharmacy_name || ""), cv.width - 42, 168);
+  ctx.font = "17px Tahoma, Arial, sans-serif";
+  ctx.fillStyle = "#475569";
+  ctx.fillText("المنطقة: " + (p.region_name || "") + "  |  المندوب: " + (state.repName || ""), cv.width - 42, 198);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = bal > 0 ? "#dc2626" : "#059669";
+  ctx.font = "bold 22px Tahoma, Arial, sans-serif";
+  ctx.fillText("الرصيد: " + balTxt, 42, 182);
+
+  // Table header
+  let y = 230;
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(28, y, cv.width - 56, 40);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 17px Tahoma, Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("التاريخ", 665, y + 26);
+  ctx.fillText("البيان", 460, y + 26);
+  ctx.fillText("مدين", 285, y + 26);
+  ctx.fillText("دائن", 190, y + 26);
+  ctx.fillText("الرصيد", 85, y + 26);
+  y += 40;
+
+  if (rows.length === 0) {
+    ctx.fillStyle = "#64748b";
+    ctx.font = "bold 18px Tahoma, Arial, sans-serif";
+    ctx.fillText("لا توجد حركات مسجلة حالياً", cv.width / 2, y + 40);
+  } else {
+    rows.forEach((r, idx) => {
+      const dbv = Number(r.db || 0), crv = Number(r.cr || 0), bv = Number(r.b || 0);
+      ctx.fillStyle = crv > 0 ? "#ecfdf5" : (idx % 2 === 1 ? "#f8fafc" : "#ffffff");
+      ctx.fillRect(28, y, cv.width - 56, rowH);
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(28, y + rowH); ctx.lineTo(cv.width - 28, y + rowH); ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#475569";
+      ctx.font = "15px Consolas, Arial, sans-serif";
+      ctx.fillText(String(r.d || ""), 665, y + 26);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 15px Tahoma, Arial, sans-serif";
+      const noteStr = String(r.n || "—");
+      ctx.fillText(noteStr.length > 26 ? noteStr.slice(0, 26) + "…" : noteStr, 595, y + 26);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#dc2626";
+      ctx.font = "bold 16px Tahoma, Arial, sans-serif";
+      ctx.fillText(dbv > 0 ? fmtInt(dbv) : "—", 285, y + 26);
+
+      ctx.fillStyle = "#059669";
+      ctx.fillText(crv > 0 ? fmtInt(crv) : "—", 190, y + 26);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillText(fmtInt(bv), 85, y + 26);
+      y += rowH;
+    });
+  }
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "15px Tahoma, Arial, sans-serif";
+  ctx.fillText("تاريخ الإصدار: " + localIsoNow() + "  —  شركة ISC للحلول البرمجية", cv.width / 2, cv.height - 34);
+  return cv.toDataURL("image/png");
+}
+
+async function shareStatementImage(useShare) {
+  const p = state.pharmacies[currentStmtPharmIdx];
+  if (!p) return;
+  const dataUrl = generateStatementCanvasImage(p);
+  const fname = `كشف_حساب_${p.pharmacy_name || 'صيدلية'}.png`;
+  if (useShare) {
+    try {
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], fname, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "كشف حساب صيدلية", text: `كشف حساب صيدلية ${p.pharmacy_name}` });
+        return;
+      }
+    } catch (e) {}
+  }
+  const a = document.createElement("a");
+  a.href = dataUrl;
+  a.download = fname;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast("تم حفظ صورة كشف الحساب");
 }
 
 </script>
